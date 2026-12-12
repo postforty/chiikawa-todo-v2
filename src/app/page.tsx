@@ -13,9 +13,12 @@ import {
 import { useLabor } from "@/context/LaborContext";
 import type { QuestCategory } from "@/types/labor";
 
+const PAGE_SIZE = 3;
+
 export default function MainDashboardPage() {
   const { quests, toggleQuest, addQuest, deleteQuest } = useLabor();
   const [filter, setFilter] = useState<"all" | QuestCategory>("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<QuestCategory>("weeding");
   const [reward, setReward] = useState(100);
@@ -23,6 +26,8 @@ export default function MainDashboardPage() {
   const filteredQuests = quests.filter((q) =>
     filter === "all" ? true : q.category === filter
   );
+  const visibleQuests = filteredQuests.slice(0, visibleCount);
+  const remainingCount = filteredQuests.length - visibleQuests.length;
 
   const completedCount = quests.filter((q) => q.completed).length;
 
@@ -72,22 +77,24 @@ export default function MainDashboardPage() {
             placeholder="새로운 제초/토벌 의뢰를 입력하세요..."
             className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as QuestCategory)}
-            className="px-3 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink text-sm font-semibold"
-          >
-            <option value="weeding">제초 (일상)</option>
-            <option value="subjugation">토벌 (집중)</option>
-          </select>
-          <input
-            type="number"
-            min={10}
-            step={10}
-            value={reward}
-            onChange={(e) => setReward(Number(e.target.value) || 50)}
-            className="w-24 px-3 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink font-mono text-sm font-semibold"
-          />
+          <div className="flex items-center gap-2.5">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as QuestCategory)}
+              className="flex-1 px-3 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink text-sm font-semibold"
+            >
+              <option value="weeding">제초 (일상)</option>
+              <option value="subjugation">토벌 (집중)</option>
+            </select>
+            <input
+              type="number"
+              min={10}
+              step={10}
+              value={reward}
+              onChange={(e) => setReward(Number(e.target.value) || 50)}
+              className="w-24 px-3 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink font-mono text-sm font-semibold"
+            />
+          </div>
           <button
             type="submit"
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm ink-button cursor-pointer"
@@ -110,7 +117,10 @@ export default function MainDashboardPage() {
           <button
             key={tab.key}
             type="button"
-            onClick={() => setFilter(tab.key)}
+            onClick={() => {
+              setFilter(tab.key);
+              setVisibleCount(PAGE_SIZE);
+            }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border-2 border-cocoa-ink cursor-pointer transition-colors ${
               filter === tab.key
                 ? "bg-primary text-on-primary"
@@ -129,7 +139,7 @@ export default function MainDashboardPage() {
             등록된 노동 의뢰가 없습니다. 위에서 새 의뢰를 추가해 보세요!
           </div>
         ) : (
-          filteredQuests.map((quest) => {
+          visibleQuests.map((quest) => {
             const isWeeding = quest.category === "weeding";
             return (
               <div
@@ -192,6 +202,15 @@ export default function MainDashboardPage() {
               </div>
             );
           })
+        )}
+        {remainingCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+            className="w-full py-2.5 rounded-xl bg-surface-bright text-foreground text-sm font-semibold ink-button cursor-pointer"
+          >
+            더 보기 (+{remainingCount}개)
+          </button>
         )}
       </div>
     </div>

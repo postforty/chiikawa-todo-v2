@@ -1,15 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ClipboardList,
   Coins,
-  Moon,
   ShoppingBag,
   Sparkles,
-  Sun,
   UserCheck,
 } from "lucide-react";
 import { useLabor } from "@/context/LaborContext";
@@ -23,13 +21,6 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { coins, character } = useLabor();
-  const [dark, setDark] = useState(false);
-
-  const toggleTheme = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-  };
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
@@ -81,15 +72,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="text-xs font-sans">원</span>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-surface-bright text-foreground text-xs font-semibold ink-button cursor-pointer"
-          >
-            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            <span>{dark ? "라이트 모드" : "다크 모드"}</span>
-          </button>
         </div>
       </aside>
 
@@ -109,14 +91,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Coins className="w-3.5 h-3.5" />
               <span>{coins.toLocaleString()}</span>
             </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="테마 전환"
-              className="p-1.5 rounded-lg bg-surface-bright border-2 border-cocoa-ink"
-            >
-              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
           </div>
         </header>
 
