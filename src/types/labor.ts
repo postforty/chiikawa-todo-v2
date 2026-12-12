@@ -35,4 +35,5 @@ export interface LaborRepository {
   addQuest: (title: string, category: QuestCategory, reward: number) => Promise<void>;
   deleteQuest: (id: string) => Promise<void>;
   purchaseReward: (id: string) => Promise<boolean>;
+  consumeReward: (id: string) => Promise<boolean>;
 }

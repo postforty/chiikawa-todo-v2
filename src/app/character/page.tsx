@@ -45,10 +45,12 @@ export default function CharacterStatusPage() {
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-tertiary-container text-on-tertiary-container border-2 border-cocoa-ink text-xs font-bold self-start sm:self-auto">
-            <Award className="w-4 h-4" />
-            <span>승급 시험 응시 가능</span>
-          </div>
+          {progressPct >= 80 && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-tertiary-container text-on-tertiary-container border-2 border-cocoa-ink text-xs font-bold self-start sm:self-auto">
+              <Award className="w-4 h-4" />
+              <span>승급 시험 응시 가능</span>
+            </div>
+          )}
         </div>
 
         {/* Speech Bubble */}

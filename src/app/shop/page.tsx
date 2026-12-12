@@ -5,7 +5,7 @@ import { Coins, PackageCheck, ShoppingBag } from "lucide-react";
 import { useLabor } from "@/context/LaborContext";
 
 export default function RewardShopPage() {
-  const { rewards, coins, purchaseReward } = useLabor();
+  const { rewards, coins, purchaseReward, consumeReward } = useLabor();
   const [notice, setNotice] = useState<string | null>(null);
 
   const handleBuy = async (id: string, name: string) => {
@@ -14,6 +14,15 @@ export default function RewardShopPage() {
       ok
         ? `"${name}" 보상을 획득했습니다!`
         : "보수(코인)가 부족합니다. 노동 일지에서 퀘스트를 완료해 보세요."
+    );
+  };
+
+  const handleUse = async (id: string, name: string) => {
+    const ok = await consumeReward(id);
+    setNotice(
+      ok
+        ? `"${name}" 보상을 사용했습니다!`
+        : "보유한 보상이 없습니다."
     );
   };
 
@@ -73,19 +82,33 @@ export default function RewardShopPage() {
                   <Coins className="w-4 h-4 text-secondary" />
                   <span>{item.cost}원</span>
                 </div>
-                <button
-                  type="button"
-                  disabled={!affordable}
-                  onClick={() => handleBuy(item.id, item.name)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold ink-button ${
-                    affordable
-                      ? "bg-primary text-on-primary cursor-pointer"
-                      : "bg-surface-container text-on-surface-variant opacity-50 cursor-not-allowed"
-                  }`}
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>교환하기</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={item.ownedCount <= 0}
+                    onClick={() => handleUse(item.id, item.name)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold ink-button ${
+                      item.ownedCount > 0
+                        ? "bg-surface-variant text-on-surface-variant cursor-pointer"
+                        : "bg-surface-container text-on-surface-variant opacity-50 cursor-not-allowed"
+                    }`}
+                  >
+                    <span>사용하기</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!affordable}
+                    onClick={() => handleBuy(item.id, item.name)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold ink-button ${
+                      affordable
+                        ? "bg-primary text-on-primary cursor-pointer"
+                        : "bg-surface-container text-on-surface-variant opacity-50 cursor-not-allowed"
+                    }`}
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>교환하기</span>
+                  </button>
+                </div>
               </div>
             </div>
           );
