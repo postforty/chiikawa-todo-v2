@@ -1,5 +1,14 @@
 export type QuestCategory = "weeding" | "subjugation";
 
+export type CharacterId = "chiikawa" | "hachiware" | "usagi";
+
+export interface CharacterOption {
+  id: CharacterId;
+  name: string;
+  imagePath: string;
+  tagline: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -10,7 +19,9 @@ export interface Quest {
 }
 
 export interface CharacterStatus {
+  id: CharacterId;
   name: string;
+  imagePath: string;
   rankCode: string;
   rankTitle: string;
   level: number;

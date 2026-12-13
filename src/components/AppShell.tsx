@@ -28,8 +28,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-surface-low border-r-2 border-cocoa-ink p-5 justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center ink-button">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-surface-variant border-2 border-cocoa-ink flex items-center justify-center overflow-hidden p-0.5 shrink-0">
+              <img
+                src={character.imagePath}
+                alt={character.name}
+                className="w-full h-full object-contain mix-blend-multiply"
+              />
             </div>
             <div>
               <h1 className="font-display text-lg font-bold tracking-tight leading-none">
@@ -80,8 +84,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Top Header */}
         <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-surface-low/95 backdrop-blur border-b-2 border-cocoa-ink">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center border-2 border-cocoa-ink">
-              <Sparkles className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-surface-variant border-2 border-cocoa-ink flex items-center justify-center overflow-hidden p-0.5">
+              <img
+                src={character.imagePath}
+                alt={character.name}
+                className="w-full h-full object-contain mix-blend-multiply"
+              />
             </div>
             <span className="font-display font-bold text-base">Kusa Labor</span>
           </div>

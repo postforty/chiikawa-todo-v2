@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState } from "react";
 import type {
+  CharacterId,
+  CharacterOption,
   CharacterStatus,
   LaborRepository,
   Quest,
@@ -9,11 +11,33 @@ import type {
   RewardItem,
 } from "@/types/labor";
 
+export const CHARACTER_OPTIONS: CharacterOption[] = [
+  {
+    id: "chiikawa",
+    name: "치이카와",
+    imagePath: "/images/characters/chiikawa.png",
+    tagline: "작고 귀엽지만 제초와 토벌에 진심인 노력파",
+  },
+  {
+    id: "hachiware",
+    name: "하치와레",
+    imagePath: "/images/characters/hachiware.png",
+    tagline: "긍정적인 에너지로 친구들을 챙기는 든든한 동료",
+  },
+  {
+    id: "usagi",
+    name: "우사기",
+    imagePath: "/images/characters/usagi.png",
+    tagline: "자유분방하지만 실력만큼은 확실한 3급 고수",
+  },
+];
+
 interface LaborContextValue extends LaborRepository {
   quests: Quest[];
   coins: number;
   character: CharacterStatus;
   rewards: RewardItem[];
+  selectCharacter: (id: CharacterId) => void;
 }
 
 const INITIAL_REWARDS: RewardItem[] = [
@@ -106,13 +130,19 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
   const [rewards, setRewards] = useState<RewardItem[]>(INITIAL_REWARDS);
   const [weedingCount, setWeedingCount] = useState<number>(0);
   const [subjugationCount, setSubjugationCount] = useState<number>(0);
+  const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
 
   const exp = weedingCount * 20 + subjugationCount * 50;
   const level = Math.floor(exp / 150) + 1;
   const tier = getRankTier(level);
+  const selectedProfile =
+    CHARACTER_OPTIONS.find((option) => option.id === characterId) ??
+    CHARACTER_OPTIONS[0];
 
   const character: CharacterStatus = {
-    name: "치이카와",
+    id: selectedProfile.id,
+    name: selectedProfile.name,
+    imagePath: selectedProfile.imagePath,
     rankCode: tier.rankCode,
     rankTitle: tier.rankTitle,
     level,
@@ -198,6 +228,7 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
         coins,
         character,
         rewards,
+        selectCharacter: setCharacterId,
         toggleQuest,
         addQuest,
         deleteQuest,

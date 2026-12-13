@@ -2,10 +2,10 @@
 
 import React from "react";
 import { Award, MessageCircleHeart, Sprout, Swords } from "lucide-react";
-import { useLabor } from "@/context/LaborContext";
+import { CHARACTER_OPTIONS, useLabor } from "@/context/LaborContext";
 
 export default function CharacterStatusPage() {
-  const { character } = useLabor();
+  const { character, selectCharacter } = useLabor();
   const progressPct = Math.min(
     100,
     Math.round((character.exp / character.nextRankExp) * 100)
@@ -29,12 +29,19 @@ export default function CharacterStatusPage() {
       <section className="p-6 rounded-2xl bg-surface-bright ink-card space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-surface-variant border-2 border-cocoa-ink flex items-center justify-center font-display text-2xl font-bold text-primary">
-              LV.{character.level}
+            <div className="w-20 h-20 rounded-2xl bg-surface-variant border-2 border-cocoa-ink flex items-center justify-center overflow-hidden p-1.5 shrink-0">
+              <img
+                src={character.imagePath}
+                alt={character.name}
+                className="w-full h-full object-contain mix-blend-multiply"
+              />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-xl font-bold">{character.name}</h3>
+                <span className="px-2 py-0.5 rounded-md bg-primary text-on-primary font-mono text-xs font-bold border border-cocoa-ink">
+                  LV.{character.level}
+                </span>
                 <span className="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container font-mono text-xs font-bold border border-cocoa-ink">
                   {character.rankCode}
                 </span>
@@ -75,6 +82,55 @@ export default function CharacterStatusPage() {
               style={{ width: `${progressPct}%` }}
             />
           </div>
+        </div>
+      </section>
+
+      {/* Character Selection */}
+      <section className="p-6 rounded-2xl bg-surface-bright ink-card space-y-4">
+        <div>
+          <h3 className="text-base font-bold">파트너 캐릭터 선택</h3>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            함께 제초와 토벌에 나설 캐릭터를 선택하세요.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {CHARACTER_OPTIONS.map((option) => {
+            const isSelected = character.id === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => selectCharacter(option.id)}
+                className={`p-3.5 rounded-xl border-2 border-cocoa-ink text-left transition-all flex sm:flex-col items-center sm:items-stretch gap-3 ${
+                  isSelected
+                    ? "bg-secondary-container text-on-secondary-container shadow-[3px_3px_0px_0px_var(--color-cocoa-ink)]"
+                    : "bg-surface-variant hover:bg-surface-container"
+                }`}
+              >
+                <div className="w-16 h-16 sm:w-full sm:h-24 rounded-lg bg-surface-bright border border-cocoa-ink/40 flex items-center justify-center overflow-hidden p-1.5 shrink-0">
+                  <img
+                    src={option.imagePath}
+                    alt={option.name}
+                    className="w-full h-full object-contain mix-blend-multiply"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm">{option.name}</span>
+                    {isSelected && (
+                      <span className="px-1.5 py-0.5 rounded bg-primary text-on-primary text-[10px] font-bold">
+                        선택됨
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-on-surface-variant mt-1 line-clamp-2">
+                    {option.tagline}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
