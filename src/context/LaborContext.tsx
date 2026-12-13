@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import type {
   CharacterId,
   CharacterOption,
@@ -125,12 +126,118 @@ function getRankTier(level: number): RankTier {
 const LaborContext = createContext<LaborContextValue | null>(null);
 
 export function LaborProvider({ children }: { children: React.ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(null);
   const [quests, setQuests] = useState<Quest[]>([]);
   const [coins, setCoins] = useState<number>(0);
   const [rewards, setRewards] = useState<RewardItem[]>(INITIAL_REWARDS);
   const [weedingCount, setWeedingCount] = useState<number>(0);
   const [subjugationCount, setSubjugationCount] = useState<number>(0);
   const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
+
+  useEffect(() => {
+    let active = true;
+
+    async function initSupabase() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      let uid = session?.user?.id ?? null;
+      if (!uid) {
+        const { data, error } = await supabase.auth.signInAnonymously();
+        if (error) {
+          console.warn("Supabase anonymous sign-in failed:", error.message);
+          return;
+        }
+        uid = data.user?.id ?? null;
+      }
+
+      if (!uid || !active) return;
+      setUserId(uid);
+
+      // 1. 프로필 조회 또는 생성
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", uid)
+        .maybeSingle();
+
+      if (profile && active) {
+        setCoins(profile.coins);
+        setCharacterId(profile.character_id as CharacterId);
+        setWeedingCount(profile.weeding_count);
+        setSubjugationCount(profile.subjugation_count);
+      } else if (!profile) {
+        await supabase.from("profiles").insert({ id: uid });
+      }
+
+      // 2. 퀘스트 목록 조회
+      const { data: questRows } = await supabase
+        .from("quests")
+        .select("*")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false });
+
+      if (questRows && active) {
+        setQuests(
+          questRows.map((row) => ({
+            id: row.id,
+            title: row.title,
+            category: row.category as QuestCategory,
+            reward: row.reward,
+            completed: row.completed,
+            createdAt: row.created_at,
+          }))
+        );
+      }
+
+      // 3. 상점 아이템 및 보유 수량 조회
+      const [{ data: rewardRows }, { data: userRewardRows }] = await Promise.all([
+        supabase.from("rewards").select("*").order("id"),
+        supabase.from("user_rewards").select("*").eq("user_id", uid),
+      ]);
+
+      if (rewardRows && active) {
+        const ownedMap = new Map<string, number>(
+          (userRewardRows ?? []).map((ur) => [ur.reward_id, ur.owned_count])
+        );
+        setRewards(
+          rewardRows.map((r) => ({
+            id: r.id,
+            name: r.name,
+            description: r.description,
+            cost: r.cost,
+            tag: r.tag,
+            ownedCount: ownedMap.get(r.id) ?? 0,
+          }))
+        );
+      }
+    }
+
+    initSupabase();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const syncProfile = async (
+    nextCoins: number,
+    nextWeeding: number,
+    nextSubjugation: number,
+    nextCharacterId: CharacterId
+  ) => {
+    if (!userId) return;
+    await supabase
+      .from("profiles")
+      .update({
+        coins: nextCoins,
+        weeding_count: nextWeeding,
+        subjugation_count: nextSubjugation,
+        character_id: nextCharacterId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
+  };
 
   const exp = weedingCount * 20 + subjugationCount * 50;
   const level = Math.floor(exp / 150) + 1;
@@ -153,21 +260,43 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
     speech: tier.speech,
   };
 
+  const selectCharacter = (id: CharacterId) => {
+    setCharacterId(id);
+    void syncProfile(coins, weedingCount, subjugationCount, id);
+  };
+
   const toggleQuest = async (id: string) => {
     const target = quests.find((q) => q.id === id);
     if (!target) return;
 
     const nextCompleted = !target.completed;
     const delta = nextCompleted ? target.reward : -target.reward;
+    const nextCoins = Math.max(0, coins + delta);
+    const nextWeeding =
+      target.category === "weeding"
+        ? Math.max(0, weedingCount + (nextCompleted ? 1 : -1))
+        : weedingCount;
+    const nextSubjugation =
+      target.category === "subjugation"
+        ? Math.max(0, subjugationCount + (nextCompleted ? 1 : -1))
+        : subjugationCount;
 
     setQuests((prev) =>
       prev.map((q) => (q.id === id ? { ...q, completed: nextCompleted } : q))
     );
-    setCoins((c) => Math.max(0, c + delta));
-    if (target.category === "weeding") {
-      setWeedingCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
-    } else {
-      setSubjugationCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
+    setCoins(nextCoins);
+    setWeedingCount(nextWeeding);
+    setSubjugationCount(nextSubjugation);
+
+    if (userId) {
+      await Promise.all([
+        supabase
+          .from("quests")
+          .update({ completed: nextCompleted })
+          .eq("id", id)
+          .eq("user_id", userId),
+        syncProfile(nextCoins, nextWeeding, nextSubjugation, characterId),
+      ]);
     }
   };
 
@@ -176,48 +305,123 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
     category: QuestCategory,
     reward: number
   ) => {
-    const newQuest: Quest = {
+    const createdAt = new Date().toISOString().slice(0, 10);
+    if (userId) {
+      const { data } = await supabase
+        .from("quests")
+        .insert({
+          user_id: userId,
+          title,
+          category,
+          reward,
+          completed: false,
+          created_at: createdAt,
+        })
+        .select()
+        .single();
+
+      if (data) {
+        const newQuest: Quest = {
+          id: data.id,
+          title: data.title,
+          category: data.category as QuestCategory,
+          reward: data.reward,
+          completed: data.completed,
+          createdAt: data.created_at,
+        };
+        setQuests((prev) => [newQuest, ...prev]);
+        return;
+      }
+    }
+
+    const fallbackQuest: Quest = {
       id: `q-${Date.now()}`,
       title,
       category,
       reward,
       completed: false,
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt,
     };
-    setQuests((prev) => [newQuest, ...prev]);
+    setQuests((prev) => [fallbackQuest, ...prev]);
   };
 
   const deleteQuest = async (id: string) => {
     const target = quests.find((q) => q.id === id);
+    let nextCoins = coins;
+    let nextWeeding = weedingCount;
+    let nextSubjugation = subjugationCount;
+
     if (target?.completed) {
-      setCoins((c) => Math.max(0, c - target.reward));
+      nextCoins = Math.max(0, coins - target.reward);
       if (target.category === "weeding") {
-        setWeedingCount((n) => Math.max(0, n - 1));
+        nextWeeding = Math.max(0, weedingCount - 1);
       } else {
-        setSubjugationCount((n) => Math.max(0, n - 1));
+        nextSubjugation = Math.max(0, subjugationCount - 1);
       }
+      setCoins(nextCoins);
+      setWeedingCount(nextWeeding);
+      setSubjugationCount(nextSubjugation);
     }
+
     setQuests((prev) => prev.filter((q) => q.id !== id));
+
+    if (userId) {
+      await Promise.all([
+        supabase.from("quests").delete().eq("id", id).eq("user_id", userId),
+        syncProfile(nextCoins, nextWeeding, nextSubjugation, characterId),
+      ]);
+    }
   };
 
   const purchaseReward = async (id: string) => {
     const target = rewards.find((r) => r.id === id);
     if (!target || coins < target.cost) return false;
-    setCoins((c) => c - target.cost);
+
+    const nextCoins = coins - target.cost;
+    const nextOwned = target.ownedCount + 1;
+
+    setCoins(nextCoins);
     setRewards((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, ownedCount: r.ownedCount + 1 } : r))
+      prev.map((r) => (r.id === id ? { ...r, ownedCount: nextOwned } : r))
     );
+
+    if (userId) {
+      await Promise.all([
+        syncProfile(nextCoins, weedingCount, subjugationCount, characterId),
+        supabase.from("user_rewards").upsert(
+          {
+            user_id: userId,
+            reward_id: id,
+            owned_count: nextOwned,
+          },
+          { onConflict: "user_id,reward_id" }
+        ),
+      ]);
+    }
+
     return true;
   };
 
   const consumeReward = async (id: string) => {
     const target = rewards.find((r) => r.id === id);
     if (!target || target.ownedCount <= 0) return false;
+
+    const nextOwned = Math.max(0, target.ownedCount - 1);
     setRewards((prev) =>
-      prev.map((r) =>
-        r.id === id ? { ...r, ownedCount: Math.max(0, r.ownedCount - 1) } : r
-      )
+      prev.map((r) => (r.id === id ? { ...r, ownedCount: nextOwned } : r))
     );
+
+    if (userId) {
+      await supabase.from("user_rewards").upsert(
+        {
+          user_id: userId,
+          reward_id: id,
+          owned_count: nextOwned,
+        },
+        { onConflict: "user_id,reward_id" }
+      );
+    }
+
     return true;
   };
 
@@ -228,7 +432,7 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
         coins,
         character,
         rewards,
-        selectCharacter: setCharacterId,
+        selectCharacter,
         toggleQuest,
         addQuest,
         deleteQuest,
