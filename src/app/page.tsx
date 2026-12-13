@@ -21,7 +21,7 @@ export default function MainDashboardPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<QuestCategory>("weeding");
-  const [reward, setReward] = useState(100);
+  const [reward, setReward] = useState<number | "">(100);
 
   const filteredQuests = quests.filter((q) =>
     filter === "all" ? true : q.category === filter
@@ -35,7 +35,8 @@ export default function MainDashboardPage() {
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
-    await addQuest(trimmed, category, reward);
+    const finalReward = reward === "" ? 0 : reward;
+    await addQuest(trimmed, category, finalReward);
     setTitle("");
   };
 
@@ -88,10 +89,15 @@ export default function MainDashboardPage() {
             </select>
             <input
               type="number"
-              min={10}
+              min={0}
               step={10}
               value={reward}
-              onChange={(e) => setReward(Number(e.target.value) || 50)}
+              onChange={(e) =>
+                setReward(e.target.value === "" ? "" : Number(e.target.value))
+              }
+              onBlur={() => {
+                if (reward === "") setReward(0);
+              }}
               className="w-24 px-3 py-2.5 rounded-xl bg-surface-low border-2 border-cocoa-ink font-mono text-sm font-semibold"
             />
           </div>

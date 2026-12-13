@@ -124,20 +124,21 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleQuest = async (id: string) => {
+    const target = quests.find((q) => q.id === id);
+    if (!target) return;
+
+    const nextCompleted = !target.completed;
+    const delta = nextCompleted ? target.reward : -target.reward;
+
     setQuests((prev) =>
-      prev.map((q) => {
-        if (q.id !== id) return q;
-        const nextCompleted = !q.completed;
-        const delta = nextCompleted ? q.reward : -q.reward;
-        setCoins((c) => Math.max(0, c + delta));
-        if (q.category === "weeding") {
-          setWeedingCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
-        } else {
-          setSubjugationCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
-        }
-        return { ...q, completed: nextCompleted };
-      })
+      prev.map((q) => (q.id === id ? { ...q, completed: nextCompleted } : q))
     );
+    setCoins((c) => Math.max(0, c + delta));
+    if (target.category === "weeding") {
+      setWeedingCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
+    } else {
+      setSubjugationCount((n) => Math.max(0, n + (nextCompleted ? 1 : -1)));
+    }
   };
 
   const addQuest = async (
