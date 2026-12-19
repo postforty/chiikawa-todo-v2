@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   ClipboardList,
   Coins,
+  LogIn,
+  LogOut,
   ShoppingBag,
   Sparkles,
   UserCheck,
@@ -20,7 +22,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { coins, character } = useLabor();
+  const { coins, character, userEmail, isAuthLoading, signOut } = useLabor();
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
@@ -53,11 +55,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    active
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${active
                       ? "bg-primary text-on-primary ink-button"
                       : "hover:bg-surface-container text-foreground"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{item.label}</span>
@@ -76,6 +77,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="text-xs font-sans">원</span>
             </div>
           </div>
+
+          {!isAuthLoading && (
+            userEmail ? (
+              <div className="p-3 rounded-xl bg-surface-container border-2 border-cocoa-ink space-y-2">
+                <p className="text-xs text-on-surface-variant truncate" title={userEmail}>
+                  {userEmail}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-background hover:bg-surface-variant border-2 border-cocoa-ink text-xs font-semibold transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>로그아웃</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold ink-button"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>로그인</span>
+              </Link>
+            )
+          )}
         </div>
       </aside>
 
@@ -99,6 +126,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Coins className="w-3.5 h-3.5" />
               <span>{coins.toLocaleString()}</span>
             </div>
+            {!isAuthLoading && (
+              userEmail ? (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  aria-label="로그아웃"
+                  className="p-1.5 rounded-full bg-surface-container border-2 border-cocoa-ink text-foreground hover:bg-surface-variant"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  aria-label="로그인"
+                  className="p-1.5 rounded-full bg-primary text-on-primary border-2 border-cocoa-ink"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                </Link>
+              )
+            )}
           </div>
         </header>
 
@@ -116,11 +163,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-semibold ${
-                active
+              className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-semibold ${active
                   ? "bg-primary text-on-primary border-2 border-cocoa-ink"
                   : "text-on-surface-variant"
-              }`}
+                }`}
             >
               <Icon className="w-4 h-4" />
               <span>{item.label}</span>

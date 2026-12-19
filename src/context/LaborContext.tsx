@@ -38,7 +38,12 @@ interface LaborContextValue extends LaborRepository {
   coins: number;
   character: CharacterStatus;
   rewards: RewardItem[];
+  userEmail: string | null;
+  isAuthLoading: boolean;
   selectCharacter: (id: CharacterId) => void;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
 }
 
 const INITIAL_REWARDS: RewardItem[] = [
@@ -127,6 +132,8 @@ const LaborContext = createContext<LaborContextValue | null>(null);
 
 export function LaborProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [quests, setQuests] = useState<Quest[]>([]);
   const [coins, setCoins] = useState<number>(0);
   const [rewards, setRewards] = useState<RewardItem[]>(INITIAL_REWARDS);
@@ -134,26 +141,24 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
   const [subjugationCount, setSubjugationCount] = useState<number>(0);
   const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
 
+  const resetLocalState = () => {
+    setUserId(null);
+    setUserEmail(null);
+    setQuests([]);
+    setCoins(0);
+    setRewards(INITIAL_REWARDS);
+    setWeedingCount(0);
+    setSubjugationCount(0);
+    setCharacterId("chiikawa");
+  };
+
   useEffect(() => {
     let active = true;
 
-    async function initSupabase() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      let uid = session?.user?.id ?? null;
-      if (!uid) {
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error) {
-          console.warn("Supabase anonymous sign-in failed:", error.message);
-          return;
-        }
-        uid = data.user?.id ?? null;
-      }
-
-      if (!uid || !active) return;
+    async function loadUserData(uid: string, email: string | null) {
+      if (!active) return;
       setUserId(uid);
+      setUserEmail(email);
 
       // 1. 프로필 조회 또는 생성
       const { data: profile } = await supabase
@@ -214,9 +219,36 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    initSupabase();
+    async function initAuth() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session?.user) {
+        await loadUserData(session.user.id, session.user.email ?? null);
+      }
+      if (active) {
+        setIsAuthLoading(false);
+      }
+    }
+
+    initAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        await loadUserData(session.user.id, session.user.email ?? null);
+      } else {
+        resetLocalState();
+      }
+      setIsAuthLoading(false);
+    });
+
     return () => {
       active = false;
+      subscription.unsubscribe();
     };
   }, []);
 
@@ -425,6 +457,21 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: error?.message ?? null };
+  };
+
+  const signUp = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signUp({ email, password });
+    return { error: error?.message ?? null };
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    resetLocalState();
+  };
+
   return (
     <LaborContext.Provider
       value={{
@@ -432,7 +479,12 @@ export function LaborProvider({ children }: { children: React.ReactNode }) {
         coins,
         character,
         rewards,
+        userEmail,
+        isAuthLoading,
         selectCharacter,
+        signIn,
+        signUp,
+        signOut,
         toggleQuest,
         addQuest,
         deleteQuest,
